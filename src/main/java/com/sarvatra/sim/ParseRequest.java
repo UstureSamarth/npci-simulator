@@ -42,11 +42,14 @@ public final class ParseRequest extends PrepareParticipant {
         ctx.put(REQUEST_HEAD_TAG, head);
         Txn txn = extractTxn(npciMessage);
         parseTxn(txn, ctx);
+        putTxnName(ctx);
         Payer payer = extractPayer(npciMessage);
         parsePayer(payer, ctx);
-        putTxnName(ctx);
-        if (BAV.equals(ctx.getString(TXN_NAME))) {
+        String txnName = ctx.getString(TXN_NAME);
+        if (BAV.equals(txnName)) {
             txn.setDepositId(generate12DigitNumber());
+        } else if (SIG_FETCH.equals(txnName)) {
+            txn.setShgId(generate12DigitNumber());
         }
         ctx.put(REQUEST_TXN_TAG, txn);
     }
@@ -61,9 +64,14 @@ public final class ParseRequest extends PrepareParticipant {
         putRequired(ctx, STAN, txn.getRefId());
         putRequired(ctx, RRN, txn.getCustRef());
         putRequired(ctx, TXN_TYPE, txn.getType());
-        ctx.put(PURPOSE_CODE, txn.getPurpose());
+        TxnPurpose purpose = txn.getPurpose();
+        ctx.put(PURPOSE_CODE, purpose);
         if (REQ_CHK_TXN.equals(ctx.getString(REQUEST_NAME))) {
-            putRequired(ctx, DEPOSIT_ID, txn.getDepositId());
+            if (purpose == TxnPurpose.P28) {
+                putRequired(ctx, SHG_ID, txn.getShgId());
+            } else {
+                putRequired(ctx, DEPOSIT_ID, txn.getDepositId());
+            }
         }
     }
 
@@ -77,6 +85,10 @@ public final class ParseRequest extends PrepareParticipant {
     }
 
     String resolveTxnName(String request, TxnPurpose purpose, TxnType type) {
+        if (REQ_SIG_FETCH.equals(request)) {
+            return SIG_FETCH;
+        }
+
         if (REQ_BIO_AUTH.equals(request)) {
             return BIO_AUTH;
         }
@@ -87,9 +99,12 @@ public final class ParseRequest extends PrepareParticipant {
 
         if (REQ_PAY.equals(request)) {
             return switch (purpose) {
-                case P22 -> CW;
+                case P22 -> type == TxnType.REVERSAL ? CW_REVERSAL : CW;
                 case P23 -> BAV;
                 case P24 -> FT;
+                case P27 -> SHG_CW;
+                case P28 -> SHG_BAV;
+                case P29 -> SHG_FT;
                 default -> null;
             };
         }
@@ -109,10 +124,23 @@ public final class ParseRequest extends PrepareParticipant {
                 default -> null;
             };
         }
+        if (RESP_PAY.equals(request)) {
+            return switch (type) {
+                case TxnType.CREDIT -> BAV_ISSUER;
+                case TxnType.DEBIT -> CW_ISSUER;
+                default -> null;
+            };
+        }
+        if (RESP_CHK_TXN.equals(request)) {
+            return CDA_ISSUER;
+        }
         return null;
     }
 
     void parsePayer(Payer payer, Context ctx) throws SimulatorException {
+        if (ISSUER_TXN.contains(ctx.getString(TXN_NAME))) {
+            return;
+        }
         var details = payer.getAc().getDetails();
         if (details == null || details.isEmpty()) {
             throw new SimulatorException("Payer details are missing");
@@ -164,6 +192,8 @@ public final class ParseRequest extends PrepareParticipant {
             case AccountDetailNameType.VID -> VID;
             case AccountDetailNameType.UIDTOKEN -> UID_TOKEN;
             case AccountDetailNameType.IIN -> IIN;
+            case AccountDetailNameType.ACNUM -> ACNUM;
+            case AccountDetailNameType.REFKEY -> REFKEY;
         };
     }
 

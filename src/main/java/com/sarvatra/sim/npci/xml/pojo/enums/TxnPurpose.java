@@ -7,5 +7,8 @@ public enum TxnPurpose {
     @XmlEnumValue("22") P22,
     @XmlEnumValue("23") P23,
     @XmlEnumValue("24") P24,
+    @XmlEnumValue("27") P27,
+    @XmlEnumValue("28") P28,
+    @XmlEnumValue("29") P29,
     @XmlEnumValue("00") P00,
 }

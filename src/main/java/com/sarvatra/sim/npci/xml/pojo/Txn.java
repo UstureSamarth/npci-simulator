@@ -72,6 +72,9 @@ public class Txn {
     @XmlAttribute
     private String depositId;
 
+    @XmlAttribute
+    private String shgId;
+
     @XmlElementWrapper(name = "RiskScores")
     @XmlElement(name = "Score")
     private List<RiskScore> riskScores;

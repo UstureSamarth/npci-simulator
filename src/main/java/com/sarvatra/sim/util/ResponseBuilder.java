@@ -50,6 +50,15 @@ public final class ResponseBuilder {
         return toXmlString(otpTxn);
     }
 
+    public static String getRespSigFetch(Context ctx) throws JAXBException {
+        RespSigFetch respSigFetch = RespSigFetch.builder()
+                .head(ctx.get(REQUEST_HEAD_TAG))
+                .txn(ctx.get(REQUEST_TXN_TAG))
+                .resp(ctx.get(RESP_TAG))
+                .build();
+        return toXmlString(respSigFetch);
+    }
+
     public static String getRespBalEnq(Context ctx) throws JAXBException {
         RespBalEnq balEnq = RespBalEnq.builder()
                 .head(ctx.get(REQUEST_HEAD_TAG))

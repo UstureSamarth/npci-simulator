@@ -41,6 +41,7 @@ public final class SendFinalResponse implements AbortParticipant {
                 case REQ_PAY -> getRespPay(ctx);
                 case REQ_CHK_TXN -> getRespChkTxn(ctx);
                 case REQ_OTP -> getRespOtp(ctx);
+                case REQ_SIG_FETCH -> getRespSigFetch(ctx);
                 default -> null;
             };
         } catch (Exception e) {

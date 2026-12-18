@@ -21,5 +21,6 @@ public enum TxnType {
     @XmlEnumValue("EKYC") EKYC,
     @XmlEnumValue("TKN") TKN,
     @XmlEnumValue("Hbt") HBT,
+    @XmlEnumValue("SHG") SHG,
     @XmlEnumValue("UNKNOWN") UNKNOWN
 }

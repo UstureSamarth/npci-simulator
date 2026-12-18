@@ -20,7 +20,9 @@ public final class CreateAck extends PrepareParticipant implements AbortParticip
     @Override
     protected void doPrepare(Context ctx) throws JAXBException {
         putAck(ctx);
-        ctx.put(PREPARE_RESPONSE, "Y");
+        if (!ISSUER_TXN.contains(ctx.getString(TXN_NAME))) {
+            ctx.put(PREPARE_RESPONSE, "Y");
+        }
     }
 
     @Override

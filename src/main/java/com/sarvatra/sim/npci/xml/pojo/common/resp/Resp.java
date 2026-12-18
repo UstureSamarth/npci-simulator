@@ -1,6 +1,7 @@
 package com.sarvatra.sim.npci.xml.pojo.common.resp;
 
 
+import com.sarvatra.sim.npci.xml.pojo.common.resp.shg.SHGInfo;
 import com.sarvatra.sim.npci.xml.pojo.enums.ResultType;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -40,4 +41,7 @@ public class Resp {
 
     @XmlAttribute(name = "approvalNum")
     private String approvalNum;
+
+    @XmlElement(name = "SHGInfo")
+    private SHGInfo shgInfo;
 }

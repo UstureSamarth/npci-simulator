@@ -10,5 +10,6 @@ public enum AccountDetailNameType {
     @XmlEnumValue("UIDNUM") UIDNUM,
     @XmlEnumValue("VID") VID,
     @XmlEnumValue("UIDTOKEN") UIDTOKEN,
-
+    @XmlEnumValue("ACNUM") ACNUM,
+    @XmlEnumValue("REFKEY") REFKEY
 }

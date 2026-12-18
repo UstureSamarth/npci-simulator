@@ -7,6 +7,8 @@ import com.sarvatra.sim.npci.xml.pojo.common.resp.Resp;
 import com.sarvatra.sim.npci.xml.pojo.common.resp.bal.MiniStatement;
 import com.sarvatra.sim.npci.xml.pojo.common.resp.bal.PayerOfRespBalEnq;
 import com.sarvatra.sim.npci.xml.pojo.common.resp.bio.UidaiData;
+import com.sarvatra.sim.npci.xml.pojo.common.resp.shg.SHGInfo;
+import com.sarvatra.sim.npci.xml.pojo.common.resp.shg.SHGInfoDetail;
 import com.sarvatra.sim.npci.xml.pojo.enums.RefType;
 import com.sarvatra.sim.npci.xml.pojo.enums.ResultType;
 import org.jpos.core.Configuration;
@@ -22,8 +24,7 @@ import java.util.Map;
 import java.util.Set;
 
 import static com.sarvatra.sim.npci.xml.util.SimulatorConstant.*;
-import static com.sarvatra.sim.util.ResponseUtil.generateAuthCode;
-import static com.sarvatra.sim.util.ResponseUtil.getRandomAmount;
+import static com.sarvatra.sim.util.ResponseUtil.*;
 import static com.sarvatra.sim.util.StmtGenerator.generateStmtData;
 
 public final class PrepareResponse extends PrepareParticipant {
@@ -37,7 +38,7 @@ public final class PrepareResponse extends PrepareParticipant {
         String requestName = ctx.getString(REQUEST_NAME);
         String url = responseMap.get("url") + "/aeps/" + REQUEST_RESPONSE_MAP.get(requestName) + "/2.0/urn:txnid:" + ctx.getString(TXN_ID);
         ctx.put(CLIENT_URL, url);
-        ctx.put(DELAY, responseMap.get("delay"));
+        getDelay(ctx);
 
         if (UIDAI_DATA_TXN.contains(requestName)) {
             ctx.put(UIDAI_DATA, getUidaiData(ctx, requestName));
@@ -49,6 +50,7 @@ public final class PrepareResponse extends PrepareParticipant {
     }
 
     UidaiData getUidaiData(Context ctx, String requestName) {
+        if (ctx.getString(REFKEY) != null) return null;
         String tokenKey = ctx.getString(ACQUIRER) + "." + ctx.getString(UID);
         String token = tokenMap.get(tokenKey);
         ctx.log("TokenKey= " + tokenKey + "  Token= " + token);
@@ -89,6 +91,7 @@ public final class PrepareResponse extends PrepareParticipant {
                 .result(resultType)
                 .ref(getListOfRefTag(ctx))
                 .errCode(errorCode)
+                .shgInfo(getSHGInfo(ctx))
                 .build();
         ctx.put(RESP_TAG, resp);
     }
@@ -153,5 +156,26 @@ public final class PrepareResponse extends PrepareParticipant {
         } catch (IOException e) {
             throw new RuntimeException(e);
         }
+    }
+
+    private void getDelay(Context ctx) {
+        String delay = switch (ctx.getString(TXN_NAME)) {
+            case CW -> responseMap.get("delay-cw");
+            default -> null;
+        };
+        ctx.put(DELAY, delay);
+    }
+
+    private SHGInfo getSHGInfo(Context ctx) {
+        if (!SIG_FETCH.equals(ctx.getString(TXN_NAME))) {
+            return null;
+        }
+        List<String> names = getRandomCustomerNames(3);
+        return SHGInfo.of(List.of(
+                SHGInfoDetail.of(generateCustomerId(), "Signatory1", names.get(0)),
+                SHGInfoDetail.of(generateCustomerId(), "Signatory2", names.get(1)),
+                SHGInfoDetail.of(generateCustomerId(), "Signatory3", names.get(2))
+        ));
+
     }
 }
